@@ -1,0 +1,111 @@
+version: "3.9"
+
+services:
+  redpanda:
+    image: docker.redpanda.com/vectorized/redpanda:v23.3.7
+    command:
+      - redpanda start
+      - --smp=1
+      - --memory=1G
+      - --overprovisioned
+      - --node-id=0
+      - --check=false
+      - --kafka-addr=PLAINTEXT://0.0.0.0:9092
+      - --advertise-kafka-addr=PLAINTEXT://redpanda:9092
+    ports:
+      - "9092:9092"
+    healthcheck:
+      test: ["CMD", "rpk", "cluster", "info", "--brokers", "redpanda:9092"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7.2-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+
+  timescaledb:
+    image: timescale/timescaledb:2.14.2-pg15
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: odds_streamer
+    ports:
+      - "5432:5432"
+    volumes:
+      - timescale-data:/var/lib/postgresql/data
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.3-alpine
+    ports:
+      - "8123:8123"
+      - "9000:9000"
+    volumes:
+      - clickhouse-data:/var/lib/clickhouse
+
+  mock-api:
+    build:
+      context: .
+      dockerfile: ./services/mock-api/Dockerfile
+    environment:
+      MOCK_API_PORT: 4000
+    ports:
+      - "4000:4000"
+    depends_on:
+      - redpanda
+
+  ingester:
+    build:
+      context: .
+      dockerfile: ./services/ingester/Dockerfile
+    environment:
+      KAFKA_BROKER: redpanda:9092
+      MOCK_API_URL: http://mock-api:4000/markets?count=25
+      POLL_INTERVAL_MS: 2000
+    depends_on:
+      - redpanda
+      - mock-api
+
+  processor:
+    build:
+      context: .
+      dockerfile: ./services/processor/Dockerfile
+    environment:
+      KAFKA_BROKER: redpanda:9092
+      KAFKA_GROUP_ID: odds-streamer-processor
+      REDIS_URL: redis://redis:6379
+      TIMESCALE_URL: postgresql://postgres:postgres@timescaledb:5432/odds_streamer
+    depends_on:
+      redpanda:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      timescaledb:
+        condition: service_started
+
+  alert-api:
+    build:
+      context: .
+      dockerfile: ./services/alert-api/Dockerfile
+    environment:
+      ALERT_API_PORT: 3000
+      REDIS_URL: redis://redis:6379
+      TIMESCALE_URL: postgresql://postgres:postgres@timescaledb:5432/odds_streamer
+    ports:
+      - "3000:3000"
+    depends_on:
+      processor:
+        condition: service_started
+      redis:
+        condition: service_started
+      timescaledb:
+        condition: service_started
+
+volumes:
+  redis-data:
+  timescale-data:
+  clickhouse-data:
+

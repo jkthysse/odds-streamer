@@ -1,0 +1,27 @@
+{
+  "name": "@odds-streamer/processor",
+  "version": "0.1.0",
+  "description": "Consumes raw odds from Kafka, normalizes them, and updates Redis and TimescaleDB.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "rimraf dist",
+    "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
+    "start": "node dist/index.js",
+    "lint": "eslint \"src/**/*.ts\"",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@odds-streamer/shared": "0.1.0",
+    "dotenv": "^16.4.5",
+    "kafkajs": "^2.2.4",
+    "pg": "^8.11.5",
+    "redis": "^4.6.12"
+  },
+  "devDependencies": {
+    "@types/pg": "^8.11.6"
+  },
+  "license": "MIT"
+}
+

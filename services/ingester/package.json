@@ -1,0 +1,27 @@
+{
+  "name": "@odds-streamer/ingester",
+  "version": "0.1.0",
+  "description": "Polls the mock API and publishes raw odds to the Kafka topic.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "rimraf dist",
+    "dev": "ts-node-dev --respawn --transpile-only src/index.ts",
+    "start": "node dist/index.js",
+    "lint": "eslint \"src/**/*.ts\"",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@odds-streamer/shared": "0.1.0",
+    "axios": "^1.6.8",
+    "dotenv": "^16.4.5",
+    "kafkajs": "^2.2.4",
+    "p-queue": "^7.3.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.30"
+  },
+  "license": "MIT"
+}
+

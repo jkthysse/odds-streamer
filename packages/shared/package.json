@@ -1,0 +1,15 @@
+{
+  "name": "@odds-streamer/shared",
+  "version": "0.1.0",
+  "description": "Shared types and utilities for the Odds Streamer services.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "clean": "rimraf dist",
+    "lint": "eslint \"src/**/*.ts\"",
+    "test": "jest"
+  },
+  "license": "MIT"
+}
+
